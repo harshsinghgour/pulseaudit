@@ -80,7 +80,12 @@ export function parseFollowerSampleText(rawText: string): {
           ).replace(/^@/, ""),
           fullName: String(item.fullName ?? item.full_name ?? item.name ?? ""),
           hasProfilePic: parseBool(
-            item.hasProfilePic ?? item.has_profile_pic ?? item.has_avatar ?? Boolean(item.profile_pic_url),
+            item.hasProfilePic ??
+              item.has_profile_pic ??
+              item.has_avatar ??
+              // Only infer from profile_pic_url when the field is present;
+              // a missing field means "unknown", not "no profile picture".
+              (item.profile_pic_url ? true : undefined),
             true
           ),
           bio: String(item.bio ?? item.biography ?? ""),

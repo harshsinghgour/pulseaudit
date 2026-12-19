@@ -67,6 +67,16 @@ npm run build
 npm run start
 ```
 
+### 5. Run the tests
+
+Unit tests for the analytics helpers (number/handle formatting, CSV report
+export, follower-sample CSV and JSON parsing) use the built-in Node test
+runner - no extra dependencies. Requires Node 22.18 or newer.
+
+```bash
+npm test
+```
+
 ## Deploying to Vercel
 
 1. Push this repository to GitHub (or import it into Vercel).

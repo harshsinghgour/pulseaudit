@@ -1,0 +1,96 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  formatCompactNumber,
+  formatShortDate,
+  normalizeInstagramHandle,
+  reportsToCsv,
+} from "../src/lib/analytics/format.ts";
+import type { AuditReport } from "../src/lib/analytics/types.ts";
+
+test("formatCompactNumber renders small numbers as-is", () => {
+  assert.equal(formatCompactNumber(0), "0");
+  assert.equal(formatCompactNumber(999), "999");
+  assert.equal(formatCompactNumber(42.6), "43");
+});
+
+test("formatCompactNumber uses K and M suffixes", () => {
+  assert.equal(formatCompactNumber(1_000), "1K");
+  assert.equal(formatCompactNumber(1_500), "1.5K");
+  assert.equal(formatCompactNumber(100_000), "100K");
+  assert.equal(formatCompactNumber(1_000_000), "1M");
+  assert.equal(formatCompactNumber(2_540_000), "2.54M");
+  assert.equal(formatCompactNumber(12_500_000), "12.5M");
+});
+
+test("formatCompactNumber handles negatives and non-finite values", () => {
+  assert.equal(formatCompactNumber(-2_500), "-2.5K");
+  assert.equal(formatCompactNumber(Number.NaN), "0");
+  assert.equal(formatCompactNumber(Number.POSITIVE_INFINITY), "0");
+});
+
+test("formatShortDate formats ISO dates and passes through invalid input", () => {
+  assert.equal(formatShortDate("2026-12-19T10:00:00Z"), "Dec 19");
+  assert.equal(formatShortDate("not-a-date"), "not-a-date");
+});
+
+test("normalizeInstagramHandle strips @, casing and whitespace", () => {
+  assert.equal(normalizeInstagramHandle("  @Priya.Travels "), "priya.travels");
+  assert.equal(normalizeInstagramHandle("@@double_at"), "double_at");
+  assert.equal(normalizeInstagramHandle("plain_handle"), "plain_handle");
+});
+
+test("normalizeInstagramHandle extracts the handle from profile URLs", () => {
+  assert.equal(
+    normalizeInstagramHandle("https://www.instagram.com/Priya.Travels/?hl=en"),
+    "priya.travels"
+  );
+  assert.equal(normalizeInstagramHandle("instagram.com/foo.bar/"), "foo.bar");
+  assert.equal(
+    normalizeInstagramHandle("https://instagram.com/some_user#fragment"),
+    "some_user"
+  );
+});
+
+test("reportsToCsv writes a header row and escapes commas and quotes", () => {
+  const report = {
+    profile: {
+      username: "priya.travels",
+      fullName: 'Priya "P" Nair, Jaipur',
+      followersCount: 640,
+      followingCount: 480,
+      postsCount: 74,
+      dataSource: "demo",
+    },
+    tier: { label: "Nano" },
+    summary: {
+      authenticityScore: 82,
+      grade: "B",
+      verdict: "Mostly real",
+      fakeFollowerPct: 12,
+      realAudiencePct: 88,
+    },
+    audienceBreakdown: { massFollowersPct: 9 },
+    engagement: {
+      medianEngagementRate: 4.2,
+      meanEngagementRate: 4.8,
+      medianLikes: 25,
+      medianComments: 3,
+      likeToCommentRatio: 8.3,
+    },
+    auditMode: "sample",
+    auditedAt: "2026-12-19T10:00:00Z",
+  } as unknown as AuditReport;
+
+  const csv = reportsToCsv([report]);
+  const [header, row] = csv.split("\n");
+  assert.ok(header.startsWith("username,full_name,tier,followers,"));
+  assert.ok(row.startsWith('priya.travels,"Priya ""P"" Nair, Jaipur",Nano,640,'));
+  assert.ok(row.endsWith("sample,demo,2026-12-19T10:00:00Z"));
+});
+
+test("reportsToCsv with no reports returns only the header", () => {
+  const csv = reportsToCsv([]);
+  assert.equal(csv.split("\n").length, 1);
+  assert.ok(csv.includes("authenticity_score"));
+});
