@@ -89,6 +89,12 @@ npm test
 - Audit history and optional in-app API credentials are stored locally in the browser (`localStorage`), not in a database.
 - Fake/bot follower percentages are heuristic estimates derived from public engagement and sample signals, not official Instagram platform data.
 
+## Contributing
+
+Bug reports, feature ideas, and small focused PRs are welcome - see
+[CONTRIBUTING.md](CONTRIBUTING.md) for local setup and the checks to run
+before opening a PR.
+
 ## License
 
 MIT - see [LICENSE](LICENSE).
