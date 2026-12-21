@@ -69,9 +69,11 @@ npm run start
 
 ### 5. Run the tests
 
-Unit tests for the analytics helpers (number/handle formatting, CSV report
-export, follower-sample CSV and JSON parsing) use the built-in Node test
-runner - no extra dependencies. Requires Node 22.18 or newer.
+Unit tests for the analytics engine (follower classification, authenticity
+scoring, comment audit, tier benchmarks) and helpers (number/handle
+formatting, CSV report export, follower-sample CSV and JSON parsing) use
+the built-in Node test runner - no extra dependencies. Requires Node 22.18
+or newer.
 
 ```bash
 npm test

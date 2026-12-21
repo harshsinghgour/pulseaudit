@@ -1,4 +1,4 @@
-import { getTierForFollowers } from "./benchmarks";
+import { getTierForFollowers } from "./benchmarks.ts";
 import type {
   AuditedPost,
   AuditReport,
