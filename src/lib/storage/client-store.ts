@@ -37,9 +37,20 @@ function safeWrite(key: string, value: unknown): void {
   }
 }
 
+// Stored reports come from older app versions or hand-edited localStorage,
+// so entries without a usable username are dropped instead of crashing
+// the history/compare flows that key off profile.username.
+function isUsableReport(item: unknown): item is AuditReport {
+  if (typeof item !== "object" || item === null) return false;
+  const profile = (item as { profile?: unknown }).profile;
+  if (typeof profile !== "object" || profile === null) return false;
+  const username = (profile as { username?: unknown }).username;
+  return typeof username === "string" && username.length > 0;
+}
+
 export function loadSavedHistory(): AuditReport[] {
-  const items = safeRead<AuditReport[]>(HISTORY_KEY, []);
-  return Array.isArray(items) ? items : [];
+  const items = safeRead<unknown>(HISTORY_KEY, []);
+  return Array.isArray(items) ? items.filter(isUsableReport) : [];
 }
 
 export function saveReportToHistory(report: AuditReport): AuditReport[] {
@@ -68,8 +79,8 @@ export function clearAllHistory(): AuditReport[] {
 }
 
 export function loadCompareReports(): AuditReport[] {
-  const items = safeRead<AuditReport[]>(COMPARE_KEY, []);
-  return Array.isArray(items) ? items.slice(0, 4) : [];
+  const items = safeRead<unknown>(COMPARE_KEY, []);
+  return Array.isArray(items) ? items.filter(isUsableReport).slice(0, 4) : [];
 }
 
 export function saveCompareReports(reports: AuditReport[]): AuditReport[] {
@@ -82,7 +93,7 @@ export function loadCredentials(
   serverDefaultProvider: ProviderCredentials["activeProvider"] = "demo"
 ): ProviderCredentials {
   const saved = safeRead<Partial<ProviderCredentials> | null>(CREDS_KEY, null);
-  if (!saved) {
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) {
     return { ...DEFAULT_CREDENTIALS, activeProvider: serverDefaultProvider };
   }
   // If user previously left Demo Mode default and server now has a live key configured, upgrade automatically
