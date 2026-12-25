@@ -6,7 +6,9 @@ function parseBool(value: unknown, fallback: boolean): boolean {
   if (typeof value === "string") {
     const v = value.trim().toLowerCase();
     if (["true", "1", "yes", "y"].includes(v)) return true;
-    if (["false", "0", "no", "n", ""].includes(v)) return false;
+    if (["false", "0", "no", "n"].includes(v)) return false;
+    // A blank cell means "unknown", not "no" - keep the caller's fallback
+    // so a missing avatar value does not count as "no profile picture".
   }
   return fallback;
 }
@@ -14,9 +16,22 @@ function parseBool(value: unknown, fallback: boolean): boolean {
 function parseIntSafe(value: unknown, fallback = 0): number {
   if (typeof value === "number" && Number.isFinite(value)) return Math.max(0, Math.round(value));
   if (typeof value === "string") {
-    const cleaned = value.replace(/[,\s]/g, "");
-    const n = Number(cleaned);
-    if (Number.isFinite(n)) return Math.max(0, Math.round(n));
+    // IG export tools often abbreviate counts: "1.2k", "3.4M", "12K+".
+    const match = value
+      .trim()
+      .replace(/[,\s]/g, "")
+      .match(/^(\d+(?:\.\d+)?)([kmb])?\+?$/i);
+    if (match) {
+      const multiplier =
+        match[2]?.toLowerCase() === "k"
+          ? 1_000
+          : match[2]?.toLowerCase() === "m"
+            ? 1_000_000
+            : match[2]?.toLowerCase() === "b"
+              ? 1_000_000_000
+              : 1;
+      return Math.max(0, Math.round(Number(match[1]) * multiplier));
+    }
   }
   return fallback;
 }
@@ -73,6 +88,8 @@ export function parseFollowerSampleText(rawText: string): {
         };
       }
       const followers: FollowerAccount[] = arr
+        // Skip null / non-object entries instead of failing the whole import.
+        .filter((item) => item !== null && typeof item === "object")
         .slice(0, 2000)
         .map((item, idx) => ({
           username: String(
@@ -103,6 +120,12 @@ export function parseFollowerSampleText(rawText: string): {
         }))
         .filter((f) => Boolean(f.username));
 
+      if (followers.length === 0) {
+        return {
+          followers: [],
+          error: "JSON must be an array of follower objects or have a 'followers' array.",
+        };
+      }
       return { followers };
     } catch {
       return { followers: [], error: "Invalid JSON syntax in follower sample." };

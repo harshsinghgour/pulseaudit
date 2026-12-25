@@ -118,3 +118,45 @@ test("reports a clear error for invalid JSON", () => {
   assert.equal(followers.length, 0);
   assert.match(error ?? "", /Invalid JSON/);
 });
+
+test("parses abbreviated counts like 1.2k and 3.4M from export tools", () => {
+  const csv = [
+    "username,followers_count,following_count,posts_count",
+    "sam,1.2k,3.4M,12K+",
+    "kim,950,2b,7",
+  ].join("\n");
+  const { followers, error } = parseFollowerSampleText(csv);
+  assert.equal(error, undefined);
+  assert.equal(followers[0].followersCount, 1200);
+  assert.equal(followers[0].followingCount, 3400000);
+  assert.equal(followers[0].postsCount, 12000);
+  assert.equal(followers[1].followersCount, 950);
+  assert.equal(followers[1].followingCount, 2000000000);
+});
+
+test("abbreviated counts also work in JSON imports", () => {
+  const json = JSON.stringify([{ username: "alex", followers_count: "2.5k" }]);
+  const { followers } = parseFollowerSampleText(json);
+  assert.equal(followers[0].followersCount, 2500);
+});
+
+test("a blank avatar cell means unknown, not no profile picture", () => {
+  const csv = ["username,has_profile_pic", "sam,", "kim,false"].join("\n");
+  const { followers } = parseFollowerSampleText(csv);
+  assert.equal(followers[0].hasProfilePic, true);
+  assert.equal(followers[1].hasProfilePic, false);
+});
+
+test("JSON imports skip null and non-object entries instead of failing", () => {
+  const json = JSON.stringify([{ username: "mia" }, null, "junk", 42]);
+  const { followers, error } = parseFollowerSampleText(json);
+  assert.equal(error, undefined);
+  assert.equal(followers.length, 1);
+  assert.equal(followers[0].username, "mia");
+});
+
+test("JSON with no follower objects reports a clear error", () => {
+  const { followers, error } = parseFollowerSampleText("[null, 42]");
+  assert.equal(followers.length, 0);
+  assert.match(error ?? "", /array of follower objects/);
+});
