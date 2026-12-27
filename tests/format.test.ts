@@ -94,3 +94,50 @@ test("reportsToCsv with no reports returns only the header", () => {
   assert.equal(csv.split("\n").length, 1);
   assert.ok(csv.includes("authenticity_score"));
 });
+
+function reportWith(username: string, fullName: string): AuditReport {
+  return {
+    profile: {
+      username,
+      fullName,
+      followersCount: 10,
+      followingCount: 5,
+      postsCount: 2,
+      dataSource: "demo",
+    },
+    tier: { label: "Nano" },
+    summary: {
+      authenticityScore: 50,
+      grade: "C",
+      verdict: "Mixed",
+      fakeFollowerPct: 20,
+      realAudiencePct: 80,
+    },
+    audienceBreakdown: { massFollowersPct: 5 },
+    engagement: {
+      medianEngagementRate: -1.5,
+      meanEngagementRate: 2,
+      medianLikes: 3,
+      medianComments: 1,
+      likeToCommentRatio: 3,
+    },
+    auditMode: "sample",
+    auditedAt: "2026-12-27T10:00:00Z",
+  } as unknown as AuditReport;
+}
+
+test("reportsToCsv neutralizes spreadsheet formula injection in text cells", () => {
+  for (const hostile of ["=2+5", "+2+5", "-2+5", "@SUM(A1:A9)", "  =HYPERLINK(\"https://example.com\")", "\t=2+5"]) {
+    const row = reportsToCsv([reportWith(hostile, "Plain Name")]).split("\n")[1];
+    assert.ok(row.startsWith("'") || row.startsWith("\"'"), hostile);
+  }
+  const row = reportsToCsv([reportWith("plain_user", "=cmd|' /C calc'!A0")]).split("\n")[1];
+  assert.ok(row.startsWith("plain_user,'=cmd|"), row);
+});
+
+test("reportsToCsv keeps negative numbers numeric and quotes carriage returns", () => {
+  const row = reportsToCsv([reportWith("plain_user", "Line\rBreak")]).split("\n")[1];
+  assert.ok(row.includes('"Line\rBreak"'), row);
+  assert.ok(row.includes(",-1.5,"), row);
+  assert.ok(!row.includes("'-1.5"), row);
+});

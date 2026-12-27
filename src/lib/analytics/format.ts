@@ -63,8 +63,17 @@ export function reportsToCsv(reports: AuditReport[]): string {
   ];
 
   const escape = (v: unknown) => {
-    const s = String(v ?? "");
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    let s = String(v ?? "");
+    // Guard against spreadsheet formula injection: usernames and full names
+    // come from Instagram or imported files, so a value starting with =, +,
+    // -, @, a tab or a carriage return (after optional leading spaces) could
+    // be executed as a formula when the export is opened in Excel or Sheets.
+    // A leading single quote forces the cell to be treated as plain text.
+    // Numbers are left alone so negative metrics stay numeric.
+    if (typeof v === "string" && /^[\t\r ]*[=+\-@\t\r]/.test(s)) {
+      s = `'${s}`;
+    }
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
 
   const rows = reports.map((r) =>
