@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { runInstagramAudit } from "@/lib/analytics/engine";
 import { normalizeInstagramHandle } from "@/lib/analytics/format";
+import {
+  validateClientSamples,
+  validateManualProfile,
+} from "@/lib/analytics/validate-profile";
 import type {
   CommentItem,
   DataProviderId,
@@ -42,6 +46,13 @@ export async function POST(request: Request) {
     }
 
     if (body.mode === "manual") {
+      const validation = validateManualProfile(body.profile);
+      if (!validation.ok) {
+        return NextResponse.json(
+          { ok: false, code: "INVALID_PROFILE", error: validation.error },
+          { status: 400 }
+        );
+      }
       const p = body.profile;
       const cleanHandle = normalizeInstagramHandle(p?.username ?? "");
       if (!cleanHandle) {
@@ -78,6 +89,16 @@ export async function POST(request: Request) {
 
       const report = runInstagramAudit(normalized);
       return NextResponse.json({ ok: true, report, rawProfile: normalized });
+    }
+
+    // Client-supplied samples go straight into the audit, so validate them
+    // before spending a provider fetch on the profile.
+    const sampleValidation = validateClientSamples(body);
+    if (!sampleValidation.ok) {
+      return NextResponse.json(
+        { ok: false, code: "INVALID_PROFILE", error: sampleValidation.error },
+        { status: 400 }
+      );
     }
 
     const provider = body.provider ?? getDefaultServerProvider();
