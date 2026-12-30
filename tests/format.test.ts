@@ -50,6 +50,26 @@ test("normalizeInstagramHandle extracts the handle from profile URLs", () => {
     normalizeInstagramHandle("https://instagram.com/some_user#fragment"),
     "some_user"
   );
+  assert.equal(
+    normalizeInstagramHandle("https://m.instagram.com/Some_User/"),
+    "some_user"
+  );
+});
+
+test("normalizeInstagramHandle rejects post, reel and other non-profile URLs", () => {
+  assert.equal(normalizeInstagramHandle("https://www.instagram.com/p/ABC123/"), "");
+  assert.equal(normalizeInstagramHandle("https://www.instagram.com/reel/XYZ789/"), "");
+  assert.equal(normalizeInstagramHandle("https://www.instagram.com/explore/"), "");
+  assert.equal(
+    normalizeInstagramHandle("https://www.instagram.com/stories/some_user/123/"),
+    ""
+  );
+});
+
+test("normalizeInstagramHandle rejects lookalike domains and other URLs", () => {
+  assert.equal(normalizeInstagramHandle("https://fakeinstagram.com/some_user"), "");
+  assert.equal(normalizeInstagramHandle("fakeinstagram.com/some_user"), "");
+  assert.equal(normalizeInstagramHandle("https://example.com/some_user"), "");
 });
 
 test("reportsToCsv writes a header row and escapes commas and quotes", () => {

@@ -25,14 +25,36 @@ export function formatShortDate(iso: string): string {
   }).format(new Date(ts));
 }
 
+// First path segments on instagram.com that are site sections, not usernames.
+// A pasted post/reel/story link must not be read as the handle "p" or "reel".
+const INSTAGRAM_RESERVED_PATHS = new Set([
+  "p",
+  "reel",
+  "reels",
+  "tv",
+  "explore",
+  "stories",
+  "accounts",
+  "direct",
+  "notifications",
+  "settings",
+  "challenge",
+]);
+
 export function normalizeInstagramHandle(raw: string): string {
   let cleaned = raw.trim();
-  // Support full Instagram profile URLs
+  // Support full Instagram profile URLs. The host is anchored at the start
+  // so lookalike domains (fakeinstagram.com) do not match.
   const urlMatch = cleaned.match(
-    /(?:https?:\/\/)?(?:www\.)?instagram\.com\/([A-Za-z0-9._]+)\/?/i
+    /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/([A-Za-z0-9._]+)/i
   );
   if (urlMatch?.[1]) {
+    if (INSTAGRAM_RESERVED_PATHS.has(urlMatch[1].toLowerCase())) return "";
     cleaned = urlMatch[1];
+  } else if (cleaned.includes("://") || cleaned.replace(/\/+$/, "").includes("/")) {
+    // A URL or path that is not an instagram.com profile URL (including
+    // lookalike domains) is not a handle - reject it instead of guessing.
+    return "";
   }
   cleaned = cleaned.replace(/^@+/, "").split(/[/?#]/)[0].trim().toLowerCase();
   return cleaned;
