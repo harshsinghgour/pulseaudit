@@ -3,9 +3,35 @@ import type { AuditReport } from "./types";
 export function formatCompactNumber(value: number): string {
   if (!Number.isFinite(value)) return "0";
   const abs = Math.abs(value);
-  if (abs >= 1_000_000) return `${(value / 1_000_000).toFixed(abs >= 10_000_000 ? 1 : 2).replace(/\.00$/, "")}M`;
-  if (abs >= 1_000) return `${(value / 1_000).toFixed(abs >= 100_000 ? 0 : 1).replace(/\.0$/, "")}K`;
-  return Math.round(value).toLocaleString("en-US");
+  if (abs < 1_000) return Math.round(value).toLocaleString("en-US");
+
+  // Largest unit first. Decimals shrink as the scaled value grows, matching
+  // the precision the report cards have always shown (1.5K, 100K, 2.54M).
+  const units = [
+    { divisor: 1_000_000_000, suffix: "B", decimals: abs >= 10_000_000_000 ? 1 : 2 },
+    { divisor: 1_000_000, suffix: "M", decimals: abs >= 10_000_000 ? 1 : 2 },
+    { divisor: 1_000, suffix: "K", decimals: abs >= 100_000 ? 0 : 1 },
+  ];
+
+  let index = units.findIndex((unit) => abs >= unit.divisor);
+  let scaled = value / units[index].divisor;
+  let rounded = Number(scaled.toFixed(units[index].decimals));
+
+  // Rounding can push the scaled value up to the next unit: 999,999 would
+  // render as "1000K" instead of "1M", so promote it and re-round there.
+  if (Math.abs(rounded) >= 1_000 && index > 0) {
+    index -= 1;
+    scaled = value / units[index].divisor;
+    rounded = Number(scaled.toFixed(units[index].decimals));
+  }
+
+  // Drop trailing zeros left by toFixed ("1.50M" -> "1.5M", "12.0M" -> "12M")
+  // without touching integer digits ("100K" stays "100K").
+  const text = rounded
+    .toFixed(units[index].decimals)
+    .replace(/(\.\d*?)0+$/, "$1")
+    .replace(/\.$/, "");
+  return `${text}${units[index].suffix}`;
 }
 
 export function formatCurrency(value: number): string {

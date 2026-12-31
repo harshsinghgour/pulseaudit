@@ -23,6 +23,21 @@ test("formatCompactNumber uses K and M suffixes", () => {
   assert.equal(formatCompactNumber(12_500_000), "12.5M");
 });
 
+test("formatCompactNumber promotes values that round up to the next unit", () => {
+  assert.equal(formatCompactNumber(999_499), "999K");
+  assert.equal(formatCompactNumber(999_500), "1M");
+  assert.equal(formatCompactNumber(999_999), "1M");
+  assert.equal(formatCompactNumber(-999_999), "-1M");
+  assert.equal(formatCompactNumber(999_999_999), "1B");
+  assert.equal(formatCompactNumber(1_500_000_000), "1.5B");
+});
+
+test("formatCompactNumber drops trailing zeros in the M range", () => {
+  assert.equal(formatCompactNumber(1_500_000), "1.5M");
+  assert.equal(formatCompactNumber(12_000_000), "12M");
+  assert.equal(formatCompactNumber(100_000), "100K");
+});
+
 test("formatCompactNumber handles negatives and non-finite values", () => {
   assert.equal(formatCompactNumber(-2_500), "-2.5K");
   assert.equal(formatCompactNumber(Number.NaN), "0");
