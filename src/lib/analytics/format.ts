@@ -35,11 +35,16 @@ export function formatCompactNumber(value: number): string {
 }
 
 export function formatCurrency(value: number): string {
+  // Intl renders non-finite values as "$NaN" / "$∞", which would leak into
+  // the fair-value range if a stored report carries a malformed estimate.
+  // Fall back to $0, matching formatCompactNumber's guard above, and
+  // normalize -0 so a zero estimate never shows as "-$0".
+  const safe = Number.isFinite(value) && value !== 0 ? value : 0;
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 0,
-  }).format(value);
+  }).format(safe);
 }
 
 export function formatShortDate(iso: string): string {

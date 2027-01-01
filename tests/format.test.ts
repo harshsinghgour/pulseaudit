@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   formatCompactNumber,
+  formatCurrency,
   formatShortDate,
   normalizeInstagramHandle,
   reportsToCsv,
@@ -42,6 +43,19 @@ test("formatCompactNumber handles negatives and non-finite values", () => {
   assert.equal(formatCompactNumber(-2_500), "-2.5K");
   assert.equal(formatCompactNumber(Number.NaN), "0");
   assert.equal(formatCompactNumber(Number.POSITIVE_INFINITY), "0");
+});
+
+test("formatCurrency rounds to whole dollars with grouping", () => {
+  assert.equal(formatCurrency(0), "$0");
+  assert.equal(formatCurrency(1_234.6), "$1,235");
+  assert.equal(formatCurrency(-50), "-$50");
+});
+
+test("formatCurrency falls back to $0 for non-finite values and -0", () => {
+  assert.equal(formatCurrency(Number.NaN), "$0");
+  assert.equal(formatCurrency(Number.POSITIVE_INFINITY), "$0");
+  assert.equal(formatCurrency(Number.NEGATIVE_INFINITY), "$0");
+  assert.equal(formatCurrency(-0), "$0");
 });
 
 test("formatShortDate formats ISO dates and passes through invalid input", () => {
