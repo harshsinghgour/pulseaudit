@@ -48,6 +48,29 @@ export function formatCurrency(value: number): string {
 }
 
 export function formatShortDate(iso: string): string {
+  // A date-only value ("2026-12-19", e.g. from an imported post timestamp)
+  // is a calendar date, not an instant. Date.parse reads it as UTC
+  // midnight, so formatting in local time shows the previous day anywhere
+  // west of UTC. Format it in UTC instead, and pass impossible calendar
+  // dates ("2026-02-30") through unchanged rather than letting Date.parse
+  // silently roll them over to a different day.
+  const dateOnly = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (dateOnly) {
+    const [year, month, day] = dateOnly.slice(1).map(Number);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    if (
+      date.getUTCFullYear() !== year ||
+      date.getUTCMonth() !== month - 1 ||
+      date.getUTCDate() !== day
+    ) {
+      return iso;
+    }
+    return new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(date);
+  }
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return iso;
   return new Intl.DateTimeFormat("en-US", {

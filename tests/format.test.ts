@@ -63,6 +63,22 @@ test("formatShortDate formats ISO dates and passes through invalid input", () =>
   assert.equal(formatShortDate("not-a-date"), "not-a-date");
 });
 
+test("formatShortDate treats date-only values as calendar dates", () => {
+  // Date-only strings must render as that exact day in every timezone;
+  // parsing them as UTC midnight and formatting locally shows the
+  // previous day west of UTC.
+  assert.equal(formatShortDate("2026-12-19"), "Dec 19");
+  assert.equal(formatShortDate("2027-01-01"), "Jan 1");
+  assert.equal(formatShortDate("2024-02-29"), "Feb 29");
+});
+
+test("formatShortDate passes through impossible calendar dates", () => {
+  // Date.parse silently rolls these over to a different day (2026-02-30
+  // becomes Mar 2); the raw input is more honest than a wrong date.
+  assert.equal(formatShortDate("2026-02-30"), "2026-02-30");
+  assert.equal(formatShortDate("2026-13-01"), "2026-13-01");
+});
+
 test("normalizeInstagramHandle strips @, casing and whitespace", () => {
   assert.equal(normalizeInstagramHandle("  @Priya.Travels "), "priya.travels");
   assert.equal(normalizeInstagramHandle("@@double_at"), "double_at");
